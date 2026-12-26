@@ -10,6 +10,11 @@ replace it without restarting the validator.
 
 [Installation guide](INSTALL.md) · [Release notes](RELEASE_NOTES.md) · [Operator guide](docs/mev/OPERATOR.md)
 
+> **First install with the Retsina MEV module.** Follow the
+> [installation guide of `mev-runner`](https://github.com/RetsinaSoftware/mev-runner/blob/main/INSTALL.md).
+> The archive it uses is an asset of the
+> [`mev-runner` `v1.0.0` release](https://github.com/RetsinaSoftware/mev-runner/releases/tag/v1.0.0).
+
 - **Build from source.** This release includes the validator and `mev-runner`
   source. Build both locally if you plan to use the feed. No compiled validator
   or runner is distributed.
@@ -18,7 +23,7 @@ replace it without restarting the validator.
 - **Connect a module.** With the feed enabled, `mev-runner` loads your shared
   library and reads subscribed records from shared memory. Enable
   `--mev-inject` separately to let the module submit pre-signed transactions.
-  No strategy module is shipped with this release.
+  No strategy module is in this tree.
 
 | | |
 | --- | --- |
@@ -93,8 +98,12 @@ marked "`rino-jito` only" describe that validator and do not apply here.
 - **Standalone runner.** [`mev-runner` `v1.0.0`](https://github.com/RetsinaSoftware/mev-runner/releases/tag/v1.0.0)
   speaks control protocol `1.6` and works with this validator.
   You can use it in place of the runner built from this tree.
-- **Modules.** No module is shipped. `mev-placeholder-module` in this tree is
-  an example that counts and mirrors records.
+- **Modules.** No module is in this tree but the example
+  `mev-placeholder-module`, which counts and mirrors records. The Retsina MEV
+  module is a proprietary binary, released separately as
+  [retsina-mev-module `v1.0.0`](https://github.com/RetsinaSoftware/retsina-mev-module/releases/tag/v1.0.0)
+  and inside the first-install archive of `mev-runner` `v1.0.0`. The license
+  of this repository does not cover it.
 
 ## What differs from the upstream repository
 

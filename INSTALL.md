@@ -3,6 +3,13 @@
 This release is source only. You build the validator yourself, on the kind of
 host that will run it.
 
+> **First install with the Retsina MEV module.** Follow the
+> [installation guide of `mev-runner`](https://github.com/RetsinaSoftware/mev-runner/blob/main/INSTALL.md)
+> in place of this page. It covers the build of this validator at `v4.5.2`,
+> an account and a service unit for the runner, and the module. The archive
+> it uses is an asset of the
+> [`mev-runner` `v1.0.0` release](https://github.com/RetsinaSoftware/mev-runner/releases/tag/v1.0.0).
+
 ## 1. Requirements
 
 - 64-bit little-endian Linux with glibc. The MEV feed is not available on
@@ -120,7 +127,15 @@ The full list of options, their defaults and limits is in
 
 ## 7. Modules
 
-- **No module is shipped.** Bring your own or one from a publisher you trust.
+- **No module is in this tree** but the example. Bring your own or one from a
+  publisher you trust.
+- **The Retsina MEV module** is a proprietary binary, released separately as
+  [retsina-mev-module `v1.0.0`](https://github.com/RetsinaSoftware/retsina-mev-module/releases/tag/v1.0.0).
+  The license of this repository does not cover it. For a first installation
+  use the
+  [installation guide of `mev-runner`](https://github.com/RetsinaSoftware/mev-runner/blob/main/INSTALL.md),
+  which starts it under an account of its own, without a key and with sending
+  switched off.
 - **Compatibility.** This runner has module ABI `1.2` and speaks
   control protocol `1.6`. It loads a module with the same ABI
   major and an ABI minor that is not higher.
