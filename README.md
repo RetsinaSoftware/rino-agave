@@ -10,26 +10,14 @@ replace it without restarting the validator.
 
 [Installation guide](INSTALL.md) · [Release notes](RELEASE_NOTES.md) · [Operator guide](docs/mev/OPERATOR.md)
 
-> **First install with the Retsina MEV module.** Follow the
+> **Retsina MEV module.** Install this validator with [INSTALL.md](INSTALL.md).
+> Then follow the
 > [installation guide of `mev-runner`](https://github.com/RetsinaSoftware/mev-runner/blob/main/INSTALL.md).
-> The archive it uses is an asset of the
-> [`mev-runner` `v1.0.0` release](https://github.com/RetsinaSoftware/mev-runner/releases/tag/v1.0.0).
-
-- **Build from source.** This release includes the validator and `mev-runner`
-  source. Build both locally if you plan to use the feed. No compiled validator
-  or runner is distributed.
-- **Off by default.** The MEV feed stays off until the validator is started
-  with `--mev-socket`.
-- **Connect a module.** With the feed enabled, `mev-runner` loads your shared
-  library and reads subscribed records from shared memory. Enable
-  `--mev-inject` separately to let the module submit pre-signed transactions.
-  No strategy module is in this tree.
 
 | | |
 | --- | --- |
 | Release | `v4.5.2` |
 | Upstream base | Anza Agave `v4.5.2`, commit `cc3309b573fc46ea7e5beece3bcfb2b455cf3599` |
-| Workspace version | `4.5.2` |
 | Rust toolchain | `1.99.1`, pinned in `rust-toolchain.toml` |
 | Control protocol (validator and runner) | `1.6` |
 | Module ABI (runner and module) | `1.2` |
@@ -38,8 +26,8 @@ replace it without restarting the validator.
 
 ## Build
 
-Install Rust with [rustup](https://rustup.rs). `./cargo` selects the pinned
-toolchain. Then install the build packages.
+This release is source only. Install Rust with [rustup](https://rustup.rs) and
+the build packages. `./cargo` selects the pinned toolchain.
 
 On Ubuntu
 
@@ -54,27 +42,33 @@ On Fedora
 sudo dnf install openssl-devel systemd-devel pkg-config zlib-devel llvm clang cmake make protobuf-devel protobuf-compiler perl-core clang-devel
 ```
 
-Build the validator.
+Then build the validator.
 
 ```bash
 ./cargo build --release --locked -p agave-validator
 ```
 
-A validator needs nothing more. For a host that will run the feed, also build
-the runner, and the example module if you want one to try it with.
+[INSTALL.md](INSTALL.md) continues from here to an installed validator.
 
-```bash
-./cargo build --release --locked -p mev-runner -p mev-placeholder-module
-```
+## MEV feed
 
-[INSTALL.md](INSTALL.md) has the whole procedure, from getting the source to
-turning the feed on.
+- The feed is off by default. It stays off until the validator is started
+  with `--mev-socket`.
+- With the feed on, `mev-runner` loads one module, a shared library. No
+  strategy module is in this tree. The Retsina MEV module is a proprietary
+  binary, released separately as
+  [retsina-mev-module `v1.0.0`](https://github.com/RetsinaSoftware/retsina-mev-module/releases/tag/v1.0.0).
+  The license of this repository does not cover it.
+- The runner and the validator need the same control protocol major. The
+  runner loads a module with its own ABI major and an ABI minor that is not
+  higher.
 
 ## Documentation
 
 | Document | For |
 | --- | --- |
-| [INSTALL.md](INSTALL.md) | building, verifying and installing this release |
+| [INSTALL.md](INSTALL.md) | building and installing this release |
+| [mev-runner INSTALL.md](https://github.com/RetsinaSoftware/mev-runner/blob/main/INSTALL.md) | the runner and the Retsina MEV module on an installed validator |
 | [RELEASE_NOTES.md](RELEASE_NOTES.md) | what this release contains |
 | [docs/mev/OPERATOR.md](docs/mev/OPERATOR.md) | running the feed and the runner, with all options |
 | [docs/mev/METRICS.md](docs/mev/METRICS.md) | metrics, log lines and budgets |
@@ -86,24 +80,6 @@ turning the feed on.
 
 The operator guide and the metrics reference are shared with Rino Jito. Notes
 marked "`rino-jito` only" describe that validator and do not apply here.
-
-## Compatibility
-
-- **Runner and validator** must have the same control protocol major. A session
-  runs at the lower of the two minors. This release speaks
-  `1.6`.
-- **Module and runner.** The runner loads a module whose ABI major equals its
-  own and whose ABI minor is not higher. This release has ABI
-  `1.2`.
-- **Standalone runner.** [`mev-runner` `v1.0.0`](https://github.com/RetsinaSoftware/mev-runner/releases/tag/v1.0.0)
-  speaks control protocol `1.6` and works with this validator.
-  You can use it in place of the runner built from this tree.
-- **Modules.** No module is in this tree but the example
-  `mev-placeholder-module`, which counts and mirrors records. The Retsina MEV
-  module is a proprietary binary, released separately as
-  [retsina-mev-module `v1.0.0`](https://github.com/RetsinaSoftware/retsina-mev-module/releases/tag/v1.0.0)
-  and inside the first-install archive of `mev-runner` `v1.0.0`. The license
-  of this repository does not cover it.
 
 ## What differs from the upstream repository
 
@@ -123,8 +99,7 @@ marked "`rino-jito` only" describe that validator and do not apply here.
 
 Load only a module you trust. It sees the whole subscribed feed, including
 transactions executed as leader before the block is public, and can reach
-whatever the runner's user can. Pin the module with `--module-sha256`, and run
-the runner as its own user, as
+whatever the runner's user can. Run the runner as its own user, as
 [OPERATOR.md](docs/mev/OPERATOR.md#users-and-socket) describes.
 
 ## License
