@@ -3,7 +3,7 @@
 This release is source only. Build it on the kind of host that will run it.
 
 On a host with no validator yet, start with the host check of
-[New non-voting host](#new-non-voting-host). Then do step 1 and the rest of
+[New backup host](#new-backup-host). Then do step 1 and the rest of
 that section in place of step 2. No stock Agave install is needed first.
 
 ## 1. Build
@@ -20,13 +20,17 @@ git clone --depth 1 --branch v4.5.2 https://github.com/RetsinaSoftware/rino-agav
 
 The version is `4.5.2`.
 
+**With the Retsina MEV module**, use a caught-up standby under its own
+identity, with `--vote-account` set to the public key of your existing vote
+account, while the primary stays the only voter. Do steps 2 and 3 while
+the backup still runs. Step 3 has the only restart.
+
 ## 2. Install and restart
 
-This step is for the operator of an existing validator. Install
-`target/release/agave-validator` in place of your validator binary, the way
-you do for Agave `v4.5.2`, with your existing arguments. Set `VALIDATOR_BIN`
-to its path. For XDP in copy mode, the default, grant these capabilities to
-the installed file.
+Install `target/release/agave-validator` in place of your validator binary,
+the way you do for Agave `v4.5.2`, with your existing arguments. Set
+`VALIDATOR_BIN` to its path. For XDP in copy mode, the default, grant these
+capabilities to the installed file.
 
 ```bash
 sudo setcap 'cap_net_admin,cap_net_raw+eip' "${VALIDATOR_BIN:?set it to the installed agave-validator}"
@@ -38,27 +42,87 @@ With `--no-xdp` skip this command. With `--xdp-zero-copy` replace
 and the rollback are in
 [section 5 of OPTIONS.md](https://github.com/RetsinaSoftware/mev-runner/blob/main/OPTIONS.md#5-install-the-validator-and-restart-it).
 
-Restart the validator in a restart window by your own procedure. With no
-`--mev-*` option it is meant to run as upstream does.
+Without the MEV module, restart the validator in a restart window by your
+own procedure. With no `--mev-*` option it is meant to run as upstream
+does. With the MEV module, do not restart yet.
 
-## New non-voting host
+## 3. Retsina MEV module (optional)
 
-An optional path for a host that runs no validator yet. The binary of step 1
-is the only validator it needs. It uses a fresh identity without stake, no
-vote account and no key of a live validator. Such a node serves to check that
-the validator, the feed and the runner connect. It is no test of block
-production.
+If this host already runs Rino `v4.5.2` with the options of item 3 and
+`mev-runner` is installed, change and restart nothing. Go straight to
+[step 3 of the `mev-runner` guide](https://github.com/RetsinaSoftware/mev-runner/blob/main/INSTALL.md#3-verify-validator).
+
+1. Run
+   [the runner installer](https://github.com/RetsinaSoftware/mev-runner/blob/main/INSTALL.md#one-command)
+   once before starting or restarting the validator. It needs the
+   validator's unit with its `User=`, the ledger and every directory with
+   validator keys. It creates the user `mev-runner`, `/run/mev` and the
+   runner's files. Press Enter when it offers to start the runner, then
+   return here. With `mev-runner` already installed, skip this item and
+   never run it again.
+2. Print the runner's user id.
+
+   ```bash
+   id -u mev-runner
+   ```
+
+3. Add these options to the validator's existing arguments, with that
+   number in place of `RUNNER_UID`. Add only what is missing.
+
+   ```text
+   --mev-socket /run/mev/validator.sock --mev-runner-uid RUNNER_UID --mev-inject
+   --full-rpc-api --private-rpc --rpc-bind-address 127.0.0.1 --rpc-port 8899
+   ```
+
+   - Keep `--vote-account` and every other argument, and add no
+     `--mev-gate-*` option.
+   - `--private-rpc` conflicts with `--public-rpc-address`. The RPC must
+     stay on loopback and never be reachable from another host.
+   - Optional limits go into this same edit, as in
+     [Larger accounts](https://github.com/RetsinaSoftware/mev-runner/blob/main/OPTIONS.md#larger-accounts).
+4. Run `sudo systemctl daemon-reload` if a unit file changed. Restart the
+   backup once, in a restart window, by your own procedure. This one
+   restart loads the binary of step 2 and the options.
+5. When the backup is caught up, go on at
+   [step 3 of the `mev-runner` guide](https://github.com/RetsinaSoftware/mev-runner/blob/main/INSTALL.md#3-verify-validator),
+   which checks the running validator. Stop after its step 6 to keep the
+   feed running without trading. Live execution is optional.
+
+All options are in [OPERATOR.md](docs/mev/OPERATOR.md#validator-options).
+
+## New backup host
+
+An optional path for a host that runs no validator yet and becomes the
+standby of an existing validator. It replaces step 2 and the restart of
+step 3, since its one start already has the options.
+
+<details>
+<summary>Steps for a new backup host</summary>
+
+The binary of step 1 is the only
+validator it needs. Before you begin you have a tested failover plan that
+keeps a single voter by design, and the public key of your existing vote
+account. The host gets a fresh standby identity without stake. During
+setup it holds no key of the live validator, and no new vote account is
+created. Voting stays enabled in its configuration, and the primary remains
+the only voter until your failover procedure promotes this host. Both
+stages of the `mev-runner` guide work on it.
 
 Work as your regular operator account with `sudo`, in one interactive bash
 shell, never as root and never as the validator's account. The host needs
 `git` and `curl`. Stop at any error. After an I/O error or a read-only file
 system, do not go on with this host until its storage is repaired.
 
+If /opt/rino-agave already exists, choose a new, unused directory and
+replace /opt/rino-agave everywhere below, including in the service unit.
+Leave the old installation intact.
+
 **Host check, before step 1.** The host meets the
 [requirements](https://docs.anza.xyz/operations/requirements). From
 [Setup a validator](https://docs.anza.xyz/operations/setup-a-validator) take
 only the host tuning, the non-root validator account and the systemd service.
-Skip its vote account, its stake and its install of a stock release. Reserve
+Skip its creation of a vote account, its stake and its install of a stock
+release. Reserve
 CPUs for the runner that the validator's unit does not use.
 
 Set the validator's account and three new directories. The lines below are
@@ -122,7 +186,7 @@ validator's account, never root, and it starts
 --identity /home/sol/rino-keys/identity.json
 --ledger /mnt/ledger/rino
 --accounts /mnt/accounts/rino
---no-voting
+--vote-account VOTE_ACCOUNT_PUBLIC_KEY
 --no-xdp
 --private-rpc
 --rpc-bind-address 127.0.0.1
@@ -133,8 +197,25 @@ This is an excerpt. Add the arguments that join the cluster you chose, such
 as its entrypoints, known validators and genesis hash.
 [Setup an RPC node](https://docs.anza.xyz/operations/setup-an-rpc-node) shows
 them for testnet, so take the values of your own cluster from its official
-documentation. Leave out `--vote-account`, `--full-rpc-api` and any RPC
-address other than loopback, and never use a voting identity. With `--no-xdp`
+documentation. For Mainnet Beta, take the entrypoints, known validators
+and expected genesis hash from
+[Anza’s Mainnet Beta configuration](https://docs.anza.xyz/clusters/available#mainnet-beta).
+
+For v4.5.2, choose a free dynamic port range that is at least 26 ports
+wide and reachable from the internet. The upper bound is excluded. For
+example, use `--dynamic-port-range 8000-8026` if those ports are available.
+The range `8000-8020` in the linked examples is too narrow, and the
+validator refuses to start with it.
+
+`VOTE_ACCOUNT_PUBLIC_KEY` stands for the public key of your
+existing vote account. This option needs no vote account keypair on the
+host. Add what your failover design needs to keep this standby from voting
+and to make the authorized voter available at promotion. Leave out any RPC
+address other than loopback, and never start this host with the identity of
+the live validator. Keep `KEYS` as the one directory for validator keys, so
+that a key your failover procedure brings later is hidden from the runner
+as well. Step 3 adds
+`--full-rpc-api` to this loopback RPC. With `--no-xdp`
 the binary needs no file capabilities.
 
 Set `VALIDATOR_UNIT` to the name of your new unit and look at what systemd
@@ -150,7 +231,15 @@ sudo systemctl daemon-reload &&
 ```
 
 It must show the validator's account and the command above. If the unit runs
-a start script, read the command there. Only then start it.
+a start script, read the command there.
+
+**With the Retsina MEV module**, do items 1 to 3 of
+[step 3](#3-retsina-mev-module-optional) now, while this validator is
+still stopped. The installer needs only the loaded unit and the directories
+above. Then run the block above again and check that it shows the added
+options. The start below is then the only one.
+
+Only then start the validator, once.
 
 ```bash
 [ "$(systemctl show "${VALIDATOR_UNIT:?}" -p User --value)" = "${VALIDATOR_USER:?}" ] &&
@@ -172,15 +261,8 @@ an RPC endpoint of your cluster that you trust. The node is in sync when its
 slot stays close to that one. Then run the two `curl` checks of `getVersion`
 and `getAccountInfo` from
 [section 5 of OPTIONS.md](https://github.com/RetsinaSoftware/mev-runner/blob/main/OPTIONS.md#5-install-the-validator-and-restart-it).
-Go on with step 3 only when both answer as described there.
+With the MEV module, go on at
+[step 3 of the `mev-runner` guide](https://github.com/RetsinaSoftware/mev-runner/blob/main/INSTALL.md#3-verify-validator)
+only when both answer as described there.
 
-## 3. Retsina MEV module (optional)
-
-Continue with the
-[installation guide of `mev-runner`](https://github.com/RetsinaSoftware/mev-runner/blob/main/INSTALL.md).
-It sets up the runner and prints two validator options. The feed is on only
-after you add them to the validator's arguments and restart it yourself. On a
-non-voting host keep `--no-voting` and every other argument, and name the
-ledger and keys directories as the ones to hide from the runner, never a key
-file. All options are in
-[OPERATOR.md](docs/mev/OPERATOR.md#validator-options).
+</details>
